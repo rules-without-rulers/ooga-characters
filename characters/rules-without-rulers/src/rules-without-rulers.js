@@ -169,7 +169,7 @@
     display: "genXbtc",
     joined: 1789801750,
     lastCommit: 1789954043,
-    look: { pixieDust: true, stoneAxe: true, hairless: true, bald: true, cleanShaven: true, noBrow: true, noPupils: true, face: "none", skin: BONE, hair: "#0b0b0d", fur: "#111113", height: 1.3 },
+    look: { pixieDust: true, stoneAxe: true, hairless: true, bald: true, cleanShaven: true, noBrow: true, noPupils: true, face: "none", skin: BONE, hair: "#0b0b0d", fur: "#111113", height: 1.04 },
     voice: {
       poke: "POWER OVERWHELMING",
       idle: ["Shut up you larp", "Rules Without Rulers"]
