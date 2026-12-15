@@ -224,6 +224,63 @@
     }
     return flames.get(key);
   };
+  const RUNES = {
+    P: [0.6, [[0, 0], [0, 1], [0.4, 1], [0.58, 0.86], [0.58, 0.62], [0.4, 0.48], [0, 0.48]]],
+    R: [0.6, [[0, 0], [0, 1], [0.4, 1], [0.58, 0.86], [0.58, 0.62], [0.4, 0.48], [0, 0.48]], [[0.3, 0.48], [0.58, 0]]],
+    2: [0.6, [[0.03, 0.8], [0.15, 0.97], [0.35, 1], [0.52, 0.9], [0.55, 0.7], [0.4, 0.5], [0, 0], [0.58, 0]]],
+    K: [0.6, [[0, 0], [0, 1]], [[0.55, 1], [0, 0.45]], [[0.2, 0.62], [0.58, 0]]],
+    H: [0.6, [[0, 0], [0, 1]], [[0.6, 0], [0.6, 1]], [[0, 0.5], [0.6, 0.5]]],
+    S: [0.6, [[0.55, 0.85], [0.4, 1], [0.15, 1], [0, 0.85], [0.02, 0.62], [0.28, 0.5], [0.52, 0.4], [0.58, 0.18], [0.42, 0], [0.15, 0], [0, 0.15]]],
+    W: [0.8, [[0, 1], [0.2, 0], [0.4, 0.7], [0.6, 0], [0.8, 1]]],
+    T: [0.6, [[0, 1], [0.6, 1]], [[0.3, 1], [0.3, 0]]]
+  };
+  const sigils = new Map();
+  const sigil = (h) => {
+    if (!sigils.has(h)) {
+      const g = geometry(), R = 0.68 * h, hot = hexToRgb("#ffffff"), pale = hexToRgb("#f6f2ea"), dim = hexToRgb("#b9bcc6"), veils = [geometry(), geometry(), geometry()];
+      const ribbon = (pts, w, color) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * w / 2, nz = (bx - ax) / l * w / 2;
+          const q = [pushVert(g, ax + nx, 0, az + nz), pushVert(g, bx + nx, 0, bz + nz), pushVert(g, bx - nx, 0, bz - nz), pushVert(g, ax - nx, 0, az - nz)];
+          face(g, q, color, { emissive: 1 }); face(g, q.slice().reverse(), color, { emissive: 1 });
+        }
+      };
+      const polar = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
+      const ring = (r, w, color) => { const pts = []; for (let i = 0; i <= 72; i++) pts.push(polar(r, i / 72 * TURN)); ribbon(pts, w, color); };
+      const gem = (r, a, size) => { const [x, z] = polar(r, a), [ux, uz] = polar(size, a), [vx, vz] = polar(size * 0.6, a + FRONT); ribbon([[x - ux, z - uz], [x + ux, z + uz]], size * 1.2, pale); ribbon([[x - vx, z - vz], [x + vx, z + vz]], size * 0.5, pale); };
+      for (const [r, w, c] of [[1, 0.022, hot], [0.955, 0.012, dim], [0.62, 0.02, hot], [0.585, 0.01, dim], [0.555, 0.014, hot]]) ring(r * R, w * R, c);
+      for (let i = 0; i < 16; i++) gem(0.978 * R, (i + 0.5) / 16 * TURN, 0.016 * R);
+      for (let i = 0; i < 8; i++) gem(0.602 * R, i / 8 * TURN, 0.014 * R);
+      const text = "P2PKH P2SH P2WPKH P2TR P2WSH ", size = 0.16 * R, rT = 0.79 * R, gap = 0.3;
+      const wide = [...text].reduce((w, c) => w + (RUNES[c] ? RUNES[c][0] : 0.5) + gap, 0), fit = TURN * rT / (wide * size);
+      let u = 0;
+      for (const c of text) {
+        const m = RUNES[c];
+        if (m) for (const line of m.slice(1)) ribbon(line.map(([x, y]) => polar(rT + (y - 0.5) * size, -(u + x) * size * fit / rT)), 0.018 * R, pale);
+        u += (m ? m[0] : 0.5) + gap;
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TURN, at = (r, side) => { const [x, z] = polar(r * R, a), [sx, sz] = polar(side * R, a + FRONT); return [x + sx, z + sz]; };
+        ribbon([at(0.03, 0), at(0.5, 0)], 0.016 * R, hot);
+        for (const [r, w] of i % 2 ? [[0.2, 0.05], [0.27, 0.035]] : [[0.24, 0.045], [0.3, 0.06], [0.36, 0.045]]) ribbon([at(r, -w), at(r, w)], 0.013 * R, hot);
+        if (i % 2) { ribbon([at(0.4, 0), at(0.49, 0.07)], 0.013 * R, hot); ribbon([at(0.4, 0), at(0.49, -0.07)], 0.013 * R, hot); ribbon([at(0.33, -0.04), at(0.37, 0.04)], 0.011 * R, pale); }
+        else { ribbon([at(0.44, -0.085), at(0.44, 0.085)], 0.014 * R, hot); for (const t of [-0.08, -0.027, 0.027, 0.08]) ribbon([at(0.44, t), at(0.52, t)], 0.012 * R, hot); }
+      }
+      gem(0, 0, 0.03 * R);
+      for (let i = 0; i < 26; i++) {
+        const k = mix(i, 91), veil = veils[i % 3], a = (i + (k % 7) / 9) / 26 * TURN, tall = (0.16 + (k % 5) * 0.05) * h, w = (0.05 + (k % 3) * 0.02) * R, r = (1.0 + ((k >>> 5) % 3) * 0.015) * R;
+        const [x, z] = polar(r, a), [tx, tz] = polar(1, a + FRONT);
+        for (const [wide, high, tone] of [[1, 1, dim], [0.45, 0.72, hot]]) {
+          const q = [pushVert(veil, x - tx * w * wide / 2, 0, z - tz * w * wide / 2), pushVert(veil, x + tx * w * wide / 2, 0, z + tz * w * wide / 2), pushVert(veil, x + tx * w * wide * 0.12, tall * high, z + tz * w * wide * 0.12), pushVert(veil, x - tx * w * wide * 0.12, tall * high, z - tz * w * wide * 0.12)];
+          face(veil, q, tone, { emissive: 1 }); face(veil, q.slice().reverse(), tone, { emissive: 1 });
+        }
+      }
+      g.castShadow = false;
+      for (const veil of veils) veil.castShadow = false;
+      sigils.set(h, [g, veils]);
+    }
+    return sigils.get(h);
+  };
   BL.characters.add({
     handle: "rules-without-rulers",
     display: "genXbtc",
@@ -269,6 +326,10 @@
       extras(k) {
         const h = k.h;
         for (const made of robe(k)) addChild(k.root, createNode({ geometry: made }));
+        const [ring, veils] = sigil(h);
+        k.parts.sigil = createNode({ position: { x: 0, y: -0.488 * h, z: 0 }, geometry: ring });
+        k.parts.sigilVeil = veils.map((veil) => { const lit = createNode({ geometry: veil, smokeOpacity: 0.45 }); addChild(k.parts.sigil, lit); return lit; });
+        addChild(k.root, k.parts.sigil);
         k.parts.torch = FLAMES.map((f, i) => { const lit = createNode({ position: { x: 0, y: 18.3 * k.u, z: 0 }, geometry: flame(h, i) }); addChild(k.parts.club, lit); return lit; });
         addChild(k.parts.torso, createNode({ scale: { x: h, y: h, z: h }, geometry: mantleGeometry() }));
         for (const arm of [k.parts.armR, k.parts.armL]) {
